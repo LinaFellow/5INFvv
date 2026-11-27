@@ -10,37 +10,53 @@ banken = {
 }
 
 #1. Spaarsimulatie: startbedrag, jaarlijkse storting, aantal jaar --> per jaar kapitaal tonen
+def spaarsimulatie():
+    startbedrag = float(input("Startbedrag (€): "))
+    storting = float(input("Jaarlijkse storting (€): "))
+    rente = float(input("Rente in %: ")) / 100
+    jaren = int(input("Aantal jaar: "))
 
-startbedrag = float(input("Startbedrag (€): "))
-storting = float(input("Jaarlijkse storting (€): "))
-rente = float(input("Rente in %: ")) / 100
-jaren = int(input("Aantal jaar: "))
+    kapitaal = startbedrag # Kapitaal begint bij startbedrag
 
-kapitaal = startbedrag
+    print(f"\n{'Jaar':<6}{'Kapitaal':>12}") # titels van de tabel
+    print("-" * 18) # Lijntje van de tabel
 
-print(f"\n{'Jaar':<6}{'Kapitaal':>12}")
-print("-" * 18)
-
-for jaar in range(1, jaren + 1):
-    kapitaal = kapitaal * (1 + rente) + storting
-    print(f"{jaar:<6}{kapitaal:>12,.2f}")
-print(f"Eindkapitaal: {kapitaal:,.2f}")
+    for jaar in range(1, jaren + 1):
+        kapitaal = kapitaal * (1 + rente) + storting # Elk jaar komt storting met rente erbij
+        print(f"{jaar:<6}{kapitaal:>12,.2f}") # Tabelregel getoond
+    print(f"Eindkapitaal: {kapitaal:,.2f}")
 
 #2. Berekenen hoeveel jaar tot doelbedrag
-doel = float(input("Doelbedrag (€): "))
-startbedrag = float(input("Startbedrag (€): "))
-rente = float(input("Rente per jaar (%): ")) / 100
-storting = float(input("Jaarlijkse storting (€): "))
+def doelberekening():
+    doel = float(input("Doelbedrag (€): "))
+    startbedrag = float(input("Startbedrag (€): "))
+    rente = float(input("Rente per jaar (%): ")) / 100
+    storting = float(input("Jaarlijkse storting (€): "))
 
-kapitaal = startbedrag
+    kapitaal = startbedrag
 
-if kapitaal >= doel:
-    print("Je doel is al bereikt!")
+    if kapitaal >= doel: # Is doel al bereikt aan het begin?
+        print("Je doel is al bereikt!")
+    else:
+        for jaar in range(1, 1001): # Maximaal 1000 jaar
+            kapitaal = kapitaal * (1 + rente) + storting # Eerst rente, dan storting
+            if kapitaal >= doel:
+                print(f"Je doel is behaald na {jaar} jaar. (Jouw kapitaal na {jaar} jaar: € {kapitaal:.2f})")
+                break
+        else: # Enkel als lus niet met break is gestopt
+            print("Dit doel haal je nooit.")
+
+# MENU
+print("Welkom! Wat zou je graag willen doen?")
+print("1. Spaarsimulatie")
+print("2. Doelberekening")
+
+keuze = input("Maak een keuze (1 of 2): ").strip()
+# Op basis van keuze de juiste funcite oproepen
+if keuze == "1": 
+    spaarsimulatie() 
+elif keuze == "2":
+    doelberekening()
 else:
-    for jaar in range(1, 1001):
-        kapitaal = kapitaal * (1 + rente) + storting
-        if kapitaal >= doel:
-            print(f"Je doel is behaald na {jaar} jaar. (Kapitaal na {jaar} jaar: € {kapitaal:.2f})")
-            break
-    else: print("Dit doel haal je nooit.")
+    print("Ongeldige keuze, kies 1 of 2.")
 
