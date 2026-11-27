@@ -2,6 +2,343 @@
 
 > Recentste entry bovenaan. Elke entry bevat mijn prompt en het antwoord van Claude.
 
+Fout die ik zelf heb opgelost --> Claude schreef:
+
+"if 0 <= getal < float("inf"):
+                return getal
+        except ValueError:
+            pass
+        print("Geef een geldig bedrag in (bijvoorbeeld 1500 of 1500,50).")"
+
+Die had ik vereenvoudigd, en daardoor kwam er geen foutmelding bij een negatief getal in vraag_getal en vraag_jaren. Ik heb een else onder de return getal bijgevoegd:
+else:
+    print("Het getal mag niet negatief zijn.")
+
+    
+ 
+---
+ 
+## Entry 7 — 27 november 2026
+ 
+### Prompt
+ 
+> try/except mag wel!
+ 
+### Antwoord
+ 
+```python
+# ---------------------------------------------------------
+# FUNCTIES (alles staat bovenaan)
+# ---------------------------------------------------------
+ 
+def vraag_getal(vraag):
+    """Vraagt een bedrag of percentage en blijft vragen tot het geldig is."""
+    while True:
+        # Spaties weg en komma omzetten naar punt (1500,50 wordt 1500.50)
+        tekst = input(vraag).strip().replace(",", ".")
+ 
+        try:
+            # Proberen om de tekst om te zetten naar een kommagetal
+            getal = float(tekst)
+ 
+            # Geldig = niet negatief (en geen "nan" of "inf")
+            if 0 <= getal < float("inf"):
+                return getal
+        except ValueError:
+            # Lege invoer of tekst: we vallen hier terecht
+            pass
+ 
+        print("Geef een geldig bedrag in (bijvoorbeeld 1500 of 1500,50).")
+ 
+ 
+def vraag_jaren(vraag):
+    """Vraagt een aantal jaar (heel getal, minstens 1) en blijft vragen tot het geldig is."""
+    while True:
+        tekst = input(vraag).strip()
+ 
+        try:
+            # Proberen om de tekst om te zetten naar een heel getal
+            jaren = int(tekst)
+ 
+            # Geldig = minstens 1 jaar
+            if jaren >= 1:
+                return jaren
+        except ValueError:
+            # Lege invoer, tekst of kommagetal: we vallen hier terecht
+            pass
+ 
+        print("Geef een geldig aantal jaar in (een heel getal vanaf 1).")
+ 
+ 
+def vraag_ja_nee(vraag):
+    """Vraagt ja of nee. Geeft True terug bij ja en False bij nee."""
+    while True:
+        antwoord = input(vraag).strip().lower()
+ 
+        if antwoord == "ja":
+            return True
+        elif antwoord == "nee":
+            return False
+ 
+        print("Antwoord met ja of nee.")
+ 
+ 
+def spaarsimulatie(startbedrag, rente, storting, jaren):
+    """Geeft een lijst terug met het kapitaal op het einde van elk jaar."""
+    kapitaal = startbedrag
+    kapitalen = []
+ 
+    for jaar in range(1, jaren + 1):
+        # Eerst komt de rente erbij, daarna de storting
+        kapitaal = kapitaal * (1 + rente / 100) + storting
+        kapitalen.append(kapitaal)
+ 
+    return kapitalen
+ 
+ 
+def doelberekening(doel, startbedrag, rente, storting):
+    """Geeft (aantal jaar, kapitaal) terug. Het aantal jaar is None als het doel nooit gehaald wordt."""
+    kapitaal = startbedrag
+ 
+    # Is het doel al bereikt voor we beginnen?
+    if kapitaal >= doel:
+        return 0, kapitaal
+ 
+    # Maximaal 1000 jaar doorrekenen, zodat het niet eindeloos blijft lopen
+    for jaar in range(1, 1001):
+        # Eerst komt de rente erbij, daarna de storting
+        kapitaal = kapitaal * (1 + rente / 100) + storting
+ 
+        # Doel bereikt? Dan geven we het jaartal en het kapitaal terug
+        if kapitaal >= doel:
+            return jaar, kapitaal
+ 
+    # De lus is volledig doorlopen: het doel wordt niet gehaald
+    return None, kapitaal
+ 
+ 
+# ---------------------------------------------------------
+# MENU (hoofdprogramma)
+# ---------------------------------------------------------
+ 
+doorgaan = True
+ 
+# Het menu blijft terugkomen zolang de gebruiker nog iets wil uitvoeren
+while doorgaan:
+    # Menu tonen
+    print("\nWat wil je doen?")
+    print("1. Spaarsimulatie")
+    print("2. Doelberekening")
+ 
+    # Keuze van de gebruiker opvragen
+    keuze = input("Maak een keuze (1 of 2): ").strip()
+ 
+    # Op basis van de keuze de juiste functie oproepen
+    if keuze == "1":
+        # Gegevens opvragen
+        startbedrag = vraag_getal("Startbedrag (€): ")
+        rente = vraag_getal("Rente per jaar (%): ")
+        storting = vraag_getal("Jaarlijkse storting (€): ")
+        jaren = vraag_jaren("Aantal jaar: ")
+ 
+        # Functie oproepen en het resultaat (een lijst) bewaren
+        kapitalen = spaarsimulatie(startbedrag, rente, storting, jaren)
+ 
+        # Tabel tonen
+        print(f"\n{'Jaar':<6}{'Kapitaal':>14}")
+        print("-" * 20)
+        for jaar in range(1, jaren + 1):
+            print(f"{jaar:<6}{kapitalen[jaar - 1]:>14,.2f}")
+ 
+    elif keuze == "2":
+        # Gegevens opvragen
+        doel = vraag_getal("Doelbedrag (€): ")
+        startbedrag = vraag_getal("Startbedrag (€): ")
+        rente = vraag_getal("Rente per jaar (%): ")
+        storting = vraag_getal("Jaarlijkse storting (€): ")
+ 
+        # Functie oproepen en beide resultaten bewaren
+        jaren, kapitaal = doelberekening(doel, startbedrag, rente, storting)
+ 
+        # Resultaat tonen
+        if jaren is None:
+            print("Dit doel haal je nooit.")
+        elif jaren == 0:
+            print("Je doel is al bereikt, het duurt 0 jaar.")
+        else:
+            print(f"Je haalt je doel na {jaren} jaar (kapitaal: € {kapitaal:,.2f}).")
+ 
+    else:
+        print("Ongeldige keuze, kies 1 of 2.")
+ 
+    # Vragen of de gebruiker nog iets wil uitvoeren
+    doorgaan = vraag_ja_nee("\nWil je nog iets uitvoeren? (ja/nee): ")
+ 
+print("Tot ziens!")
+```
+ 
+Uitleg:
+ 
+- **Wat veranderd is:** enkel `vraag_getal()` en `vraag_jaren()`. De rest van het script is gelijk gebleven.
+- **try/except:** `float(tekst)` en `int(tekst)` worden eerst geprobeerd. Lukt de omzetting niet (lege invoer, tekst, of een kommagetal bij het aantal jaar), dan geeft Python een `ValueError`. Die vangt `except ValueError:` op en de vraag wordt herhaald.
+- **Extra controles:** `0 <= getal < float("inf")` weigert negatieve bedragen en de speciale waarden `nan` en `inf`, want `float()` accepteert die wel zonder fout. Bij het aantal jaar wordt `jaren >= 1` gecontroleerd.
+- Getest met lege invoer, tekst, negatieve getallen, `nan`, `inf`, komma's en een kommagetal bij het aantal jaar.
+---
+ 
+## Entry 6 — 27 november 2026
+ 
+### Prompt
+ 
+> (de spaarsimulatie heb ik ook met rente gedaan). ik wil ook dat als iemand een komma invult bij het bedrag, dat hij dat automatisch naar een punt omzet. En als hij geen bedrag heeft ingevuld, dat hij een geldig bedrag moet ingeven. Ook na de uitvoering van 1 optie uit het menu, moet hij vragen of je nog iets wilt uitvoeren of niet.  Ik wil trouwens dat de functies met een return werken en parameters.
+ 
+### Antwoord
+ 
+```python
+# ---------------------------------------------------------
+# FUNCTIES (alles staat bovenaan)
+# ---------------------------------------------------------
+ 
+def vraag_getal(vraag):
+    """Vraagt een bedrag of percentage en blijft vragen tot het geldig is."""
+    while True:
+        # Spaties weg en komma omzetten naar punt (1500,50 wordt 1500.50)
+        tekst = input(vraag).strip().replace(",", ".")
+ 
+        # Geldig = enkel cijfers, met hoogstens 1 punt
+        if tekst.replace(".", "", 1).isdigit():
+            return float(tekst)
+ 
+        print("Geef een geldig bedrag in (bijvoorbeeld 1500 of 1500,50).")
+ 
+ 
+def vraag_jaren(vraag):
+    """Vraagt een aantal jaar (heel getal, minstens 1) en blijft vragen tot het geldig is."""
+    while True:
+        tekst = input(vraag).strip()
+ 
+        # Geldig = enkel cijfers en minstens 1
+        if tekst.isdigit() and int(tekst) >= 1:
+            return int(tekst)
+ 
+        print("Geef een geldig aantal jaar in (een heel getal vanaf 1).")
+ 
+ 
+def vraag_ja_nee(vraag):
+    """Vraagt ja of nee. Geeft True terug bij ja en False bij nee."""
+    while True:
+        antwoord = input(vraag).strip().lower()
+ 
+        if antwoord == "ja":
+            return True
+        elif antwoord == "nee":
+            return False
+ 
+        print("Antwoord met ja of nee.")
+ 
+ 
+def spaarsimulatie(startbedrag, rente, storting, jaren):
+    """Geeft een lijst terug met het kapitaal op het einde van elk jaar."""
+    kapitaal = startbedrag
+    kapitalen = []
+ 
+    for jaar in range(1, jaren + 1):
+        # Eerst komt de rente erbij, daarna de storting
+        kapitaal = kapitaal * (1 + rente / 100) + storting
+        kapitalen.append(kapitaal)
+ 
+    return kapitalen
+ 
+ 
+def doelberekening(doel, startbedrag, rente, storting):
+    """Geeft (aantal jaar, kapitaal) terug. Het aantal jaar is None als het doel nooit gehaald wordt."""
+    kapitaal = startbedrag
+ 
+    # Is het doel al bereikt voor we beginnen?
+    if kapitaal >= doel:
+        return 0, kapitaal
+ 
+    # Maximaal 1000 jaar doorrekenen, zodat het niet eindeloos blijft lopen
+    for jaar in range(1, 1001):
+        # Eerst komt de rente erbij, daarna de storting
+        kapitaal = kapitaal * (1 + rente / 100) + storting
+ 
+        # Doel bereikt? Dan geven we het jaartal en het kapitaal terug
+        if kapitaal >= doel:
+            return jaar, kapitaal
+ 
+    # De lus is volledig doorlopen: het doel wordt niet gehaald
+    return None, kapitaal
+ 
+ 
+# ---------------------------------------------------------
+# MENU (hoofdprogramma)
+# ---------------------------------------------------------
+ 
+doorgaan = True
+ 
+# Het menu blijft terugkomen zolang de gebruiker nog iets wil uitvoeren
+while doorgaan:
+    # Menu tonen
+    print("\nWat wil je doen?")
+    print("1. Spaarsimulatie")
+    print("2. Doelberekening")
+ 
+    # Keuze van de gebruiker opvragen
+    keuze = input("Maak een keuze (1 of 2): ").strip()
+ 
+    # Op basis van de keuze de juiste functie oproepen
+    if keuze == "1":
+        # Gegevens opvragen
+        startbedrag = vraag_getal("Startbedrag (€): ")
+        rente = vraag_getal("Rente per jaar (%): ")
+        storting = vraag_getal("Jaarlijkse storting (€): ")
+        jaren = vraag_jaren("Aantal jaar: ")
+ 
+        # Functie oproepen en het resultaat (een lijst) bewaren
+        kapitalen = spaarsimulatie(startbedrag, rente, storting, jaren)
+ 
+        # Tabel tonen
+        print(f"\n{'Jaar':<6}{'Kapitaal':>14}")
+        print("-" * 20)
+        for jaar in range(1, jaren + 1):
+            print(f"{jaar:<6}{kapitalen[jaar - 1]:>14,.2f}")
+ 
+    elif keuze == "2":
+        # Gegevens opvragen
+        doel = vraag_getal("Doelbedrag (€): ")
+        startbedrag = vraag_getal("Startbedrag (€): ")
+        rente = vraag_getal("Rente per jaar (%): ")
+        storting = vraag_getal("Jaarlijkse storting (€): ")
+ 
+        # Functie oproepen en beide resultaten bewaren
+        jaren, kapitaal = doelberekening(doel, startbedrag, rente, storting)
+ 
+        # Resultaat tonen
+        if jaren is None:
+            print("Dit doel haal je nooit.")
+        elif jaren == 0:
+            print("Je doel is al bereikt, het duurt 0 jaar.")
+        else:
+            print(f"Je haalt je doel na {jaren} jaar (kapitaal: € {kapitaal:,.2f}).")
+ 
+    else:
+        print("Ongeldige keuze, kies 1 of 2.")
+ 
+    # Vragen of de gebruiker nog iets wil uitvoeren
+    doorgaan = vraag_ja_nee("\nWil je nog iets uitvoeren? (ja/nee): ")
+ 
+print("Tot ziens!")
+```
+ 
+Uitleg:
+ 
+- **Rente in de spaarsimulatie:** `spaarsimulatie()` rekent nu ook met rente (eerst rente, dan storting), net als `doelberekening()`.
+- **Komma naar punt:** `vraag_getal()` doet `.replace(",", ".")`, zodat `1500,50` wordt omgezet naar `1500.50`.
+- **Geldig bedrag afdwingen:** een `while True`-lus blijft vragen tot de invoer enkel uit cijfers bestaat (met hoogstens 1 punt). Een lege invoer of tekst wordt dus geweigerd. Negatieve bedragen worden ook geweigerd. `vraag_jaren()` doet hetzelfde voor het aantal jaar (heel getal, minstens 1).
+- **Opnieuw vragen:** het hele menu zit in een `while doorgaan:`-lus. Na elke keuze vraagt `vraag_ja_nee()` of je nog iets wil uitvoeren.
+- **Parameters en return:** de berekeningsfuncties tonen zelf niets meer. `spaarsimulatie()` krijgt vier parameters en geeft een lijst terug, `doelberekening()` krijgt vier parameters en geeft `(jaar, kapitaal)` terug, met `None` als het doel nooit gehaald wordt. Het hoofdprogramma toont het resultaat.
+- Getest met komma's, lege en foute invoer, meerdere rondes, een onhaalbaar doel en een ongeldige menukeuze.
+
 ---
 
 ## Entry 5 — 27 november 2026
