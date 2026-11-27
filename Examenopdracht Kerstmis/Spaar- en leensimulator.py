@@ -25,3 +25,22 @@ for jaar in range(1, jaren + 1):
     kapitaal = kapitaal * (1 + rente) + storting
     print(f"{jaar:<6}{kapitaal:>12,.2f}")
 print(f"Eindkapitaal: {kapitaal:,.2f}")
+
+#2. Berekenen hoeveel jaar tot doelbedrag
+doel = float(input("Doelbedrag (€): "))
+startbedrag = float(input("Startbedrag (€): "))
+rente = float(input("Rente per jaar (%): ")) / 100
+storting = float(input("Jaarlijkse storting (€): "))
+
+kapitaal = startbedrag
+
+if kapitaal >= doel:
+    print("Je doel is al bereikt!")
+else:
+    for jaar in range(1, 1001):
+        kapitaal = kapitaal * (1 + rente) + storting
+        if kapitaal >= doel:
+            print(f"Je doel is behaald na {jaar} jaar. (Kapitaal na {jaar} jaar: € {kapitaal:.2f})")
+            break
+    else: print("Dit doel haal je nooit.")
+
