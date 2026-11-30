@@ -2,8 +2,241 @@
 
 > Recentste entry bovenaan. Elke entry bevat mijn prompt en het antwoord van Claude.
 
-Fout die ik zelf heb opgelost --> Claude schreef:
 
+# Opmerking:
+Ik heb aan verschillende prints een nieuwe regel \n toegevoegd, om de terminal overzichtelijker te maken.
+
+---
+ 
+## Entry 8 — 27 november 2026
+ 
+### Prompt
+ 
+> Ipv rente in te vullen moet de gebruiker kunnen kiezen uit een van de drie banken, behoud wel de mogelijkheid om je eigen rente in procent in te vullen.  startgegevens: 3 banken met gegeven spaar- en leenrente.
+>
+> ```python
+> Startgegevens:
+> banken = {
+>     "Bank Noord": {"spaarrente": 0.020, "leenrente": 0.055},
+>     "Bank Zuid":  {"spaarrente": 0.025, "leenrente": 0.060},
+>     "Bank Oost":  {"spaarrente": 0.015, "leenrente": 0.045},
+> }
+> ```
+>
+> De volgende stap is alle banken met elkaar te vergelijken, waarbij je het eindkapitaal na n jaar per bank en de beste bank laat zien, maar wacht hiermee!!
+ 
+### Antwoord
+ 
+```python
+# ---------------------------------------------------------
+# FUNCTIES (alles staat bovenaan)
+# ---------------------------------------------------------
+ 
+def vraag_getal(vraag):
+    """Vraagt een bedrag of percentage en blijft vragen tot het geldig is."""
+    while True:
+        # Spaties weg en komma omzetten naar punt (1500,50 wordt 1500.50)
+        tekst = input(vraag).strip().replace(",", ".")
+ 
+        try:
+            # Proberen om de tekst om te zetten naar een kommagetal
+            getal = float(tekst)
+ 
+            # Geldig = niet negatief (en geen "nan" of "inf")
+            if 0 <= getal < float("inf"):
+                return getal
+        except ValueError:
+            # Lege invoer of tekst: we vallen hier terecht
+            pass
+ 
+        print("Geef een geldig bedrag in (bijvoorbeeld 1500 of 1500,50).")
+ 
+ 
+def vraag_jaren(vraag):
+    """Vraagt een aantal jaar (heel getal, minstens 1) en blijft vragen tot het geldig is."""
+    while True:
+        tekst = input(vraag).strip()
+ 
+        try:
+            # Proberen om de tekst om te zetten naar een heel getal
+            jaren = int(tekst)
+ 
+            # Geldig = minstens 1 jaar
+            if jaren >= 1:
+                return jaren
+        except ValueError:
+            # Lege invoer, tekst of kommagetal: we vallen hier terecht
+            pass
+ 
+        print("Geef een geldig aantal jaar in (een heel getal vanaf 1).")
+ 
+ 
+def kies_rente(banken):
+    """Laat de gebruiker een bank kiezen of een eigen rente invullen.
+    Geeft de spaarrente terug als fractie (0.02 betekent 2%)."""
+    namen = list(banken.keys())
+    eigen = len(namen) + 1          # het laatste nummer is "eigen rente"
+ 
+    while True:
+        # Keuzemenu tonen: eerst de banken, dan de eigen rente
+        print("\nKies een rente:")
+        for nummer in range(len(namen)):
+            naam = namen[nummer]
+            spaar = banken[naam]["spaarrente"] * 100
+            leen = banken[naam]["leenrente"] * 100
+            print(f"{nummer + 1}. {naam} (spaarrente {spaar:.1f}%, leenrente {leen:.1f}%)")
+        print(f"{eigen}. Eigen rente invullen")
+ 
+        keuze = input(f"Maak een keuze (1-{eigen}): ").strip()
+ 
+        try:
+            nummer = int(keuze)
+ 
+            if 1 <= nummer <= len(namen):
+                # Een bank gekozen: de spaarrente uit de dictionary halen
+                return banken[namen[nummer - 1]]["spaarrente"]
+            elif nummer == eigen:
+                # Eigen rente in procent invullen en omzetten naar een fractie
+                return vraag_getal("Eigen rente per jaar (%): ") / 100
+        except ValueError:
+            # Lege invoer of tekst: we vallen hier terecht
+            pass
+ 
+        print(f"Ongeldige keuze, kies een nummer van 1 tot {eigen}.")
+ 
+ 
+def vraag_ja_nee(vraag):
+    """Vraagt ja of nee. Geeft True terug bij ja en False bij nee."""
+    while True:
+        antwoord = input(vraag).strip().lower()
+ 
+        if antwoord == "ja":
+            return True
+        elif antwoord == "nee":
+            return False
+ 
+        print("Antwoord met ja of nee.")
+ 
+ 
+def spaarsimulatie(startbedrag, rente, storting, jaren):
+    """Geeft een lijst terug met het kapitaal op het einde van elk jaar.
+    De rente is een fractie (0.02 betekent 2%)."""
+    kapitaal = startbedrag
+    kapitalen = []
+ 
+    for jaar in range(1, jaren + 1):
+        # Eerst komt de rente erbij, daarna de storting
+        kapitaal = kapitaal * (1 + rente) + storting
+        kapitalen.append(kapitaal)
+ 
+    return kapitalen
+ 
+ 
+def doelberekening(doel, startbedrag, rente, storting):
+    """Geeft (aantal jaar, kapitaal) terug. Het aantal jaar is None als het doel nooit gehaald wordt.
+    De rente is een fractie (0.02 betekent 2%)."""
+    kapitaal = startbedrag
+ 
+    # Is het doel al bereikt voor we beginnen?
+    if kapitaal >= doel:
+        return 0, kapitaal
+ 
+    # Maximaal 1000 jaar doorrekenen, zodat het niet eindeloos blijft lopen
+    for jaar in range(1, 1001):
+        # Eerst komt de rente erbij, daarna de storting
+        kapitaal = kapitaal * (1 + rente) + storting
+ 
+        # Doel bereikt? Dan geven we het jaartal en het kapitaal terug
+        if kapitaal >= doel:
+            return jaar, kapitaal
+ 
+    # De lus is volledig doorlopen: het doel wordt niet gehaald
+    return None, kapitaal
+ 
+ 
+# ---------------------------------------------------------
+# STARTGEGEVENS
+# ---------------------------------------------------------
+ 
+# Rentes als fractie: 0.020 betekent 2,0%
+banken = {
+    "Bank Noord": {"spaarrente": 0.020, "leenrente": 0.055},
+    "Bank Zuid":  {"spaarrente": 0.025, "leenrente": 0.060},
+    "Bank Oost":  {"spaarrente": 0.015, "leenrente": 0.045},
+}
+ 
+# ---------------------------------------------------------
+# MENU (hoofdprogramma)
+# ---------------------------------------------------------
+ 
+doorgaan = True
+ 
+# Het menu blijft terugkomen zolang de gebruiker nog iets wil uitvoeren
+while doorgaan:
+    # Menu tonen
+    print("\nWat wil je doen?")
+    print("1. Spaarsimulatie")
+    print("2. Doelberekening")
+ 
+    # Keuze van de gebruiker opvragen
+    keuze = input("Maak een keuze (1 of 2): ").strip()
+ 
+    # Op basis van de keuze de juiste functie oproepen
+    if keuze == "1":
+        # Gegevens opvragen
+        startbedrag = vraag_getal("Startbedrag (€): ")
+        rente = kies_rente(banken)
+        storting = vraag_getal("Jaarlijkse storting (€): ")
+        jaren = vraag_jaren("Aantal jaar: ")
+ 
+        # Functie oproepen en het resultaat (een lijst) bewaren
+        kapitalen = spaarsimulatie(startbedrag, rente, storting, jaren)
+ 
+        # Tabel tonen
+        print(f"\nGebruikte spaarrente: {rente * 100:.2f}%")
+        print(f"\n{'Jaar':<6}{'Kapitaal':>14}")
+        print("-" * 20)
+        for jaar in range(1, jaren + 1):
+            print(f"{jaar:<6}{kapitalen[jaar - 1]:>14,.2f}")
+ 
+    elif keuze == "2":
+        # Gegevens opvragen
+        doel = vraag_getal("Doelbedrag (€): ")
+        startbedrag = vraag_getal("Startbedrag (€): ")
+        rente = kies_rente(banken)
+        storting = vraag_getal("Jaarlijkse storting (€): ")
+ 
+        # Functie oproepen en beide resultaten bewaren
+        jaren, kapitaal = doelberekening(doel, startbedrag, rente, storting)
+ 
+        # Resultaat tonen
+        print(f"\nGebruikte spaarrente: {rente * 100:.2f}%")
+        if jaren is None:
+            print("Dit doel haal je nooit.")
+        elif jaren == 0:
+            print("Je doel is al bereikt, het duurt 0 jaar.")
+        else:
+            print(f"Je haalt je doel na {jaren} jaar (kapitaal: € {kapitaal:,.2f}).")
+ 
+    else:
+        print("Ongeldige keuze, kies 1 of 2.")
+ 
+    # Vragen of de gebruiker nog iets wil uitvoeren
+    doorgaan = vraag_ja_nee("\nWil je nog iets uitvoeren? (ja/nee): ")
+ 
+print("Tot ziens!")
+```
+ 
+Uitleg:
+ 
+- **Banken als dictionary:** `banken` staat onder het kopje STARTGEGEVENS, vlak voor het menu, zodat alle functies bovenaan blijven staan. De rentes zijn fracties (`0.020` is 2,0%).
+- **Nieuwe functie `kies_rente(banken)`:** toont de drie banken met spaar- en leenrente en als vierde keuze "Eigen rente invullen". De functie geeft de spaarrente terug als fractie. Bij een eigen rente vraagt ze het percentage via `vraag_getal()` (komma wordt dus ook omgezet) en deelt door 100. Ongeldige keuzes worden herhaald.
+- **Rente is nu een fractie:** `spaarsimulatie()` en `doelberekening()` rekenen met `kapitaal * (1 + rente)` in plaats van `rente / 100`. Het hoofdprogramma toont de gebruikte spaarrente boven het resultaat.
+- **Leenrente:** staat in het keuzemenu ter info, maar wordt nog niet in een berekening gebruikt.
+- **Bankvergelijking:** nog niet gemaakt, zoals gevraagd.
+- Getest met bank Zuid in de simulatie (jaar 1: € 1.525,00), een eigen rente van 3,5% in de doelberekening (14 jaar) en foute keuzes (leeg, `9`, tekst).
+
+# Fout die ik zelf heb opgelost --> Claude schreef:
 "if 0 <= getal < float("inf"):
                 return getal
         except ValueError:
@@ -13,6 +246,8 @@ Fout die ik zelf heb opgelost --> Claude schreef:
 Die had ik vereenvoudigd, en daardoor kwam er geen foutmelding bij een negatief getal in vraag_getal en vraag_jaren. Ik heb een else onder de return getal bijgevoegd:
 else:
     print("Het getal mag niet negatief zijn.")
+
+Ook heb ik de rente, al gedeeld bij de input in plaats van bij de formule. Zo wordt de formule korter en makkelijker leesbaar en moet je niet bij elke keer dat je de rente gebruikt opnieuw delen door 100.
 
     
  
