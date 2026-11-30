@@ -56,9 +56,11 @@ def kies_rente(banken):
         print(f"{eigen_rente}. Eigen rente invullen") # Laatste cijfer
 
         keuze = input(f"Maak een keuze (1 - {eigen_rente}): ").strip()
+
         # Proberen of er een nummer is ingevuld
         try:
             nummer = int(keuze) # Omzetten naar geheel getal indien mogelijk
+            
             if 1 <= nummer <= len(namen): # Als input tussen 1 en aantal banken ligt
                 # Er is dus een bank gekozen: spaarrente uit dictionary halen
                 return banken[namen[nummer - 1]]["spaarrente"] # Pakt de juiste spaarrente van de juiste bank (- 1 zodat index klopt)
@@ -80,7 +82,7 @@ def vraag_ja_nee(vraag): # Ja --> True, Nee --> False
 
 
 
-#1. Spaarsimulatie: startbedrag, jaarlijkse storting, aantal jaar --> per jaar kapitaal tonen
+# 1. Spaarsimulatie: startbedrag, jaarlijkse storting, aantal jaar --> per jaar kapitaal tonen
 def spaarsimulatie(startbedrag, rente, storting, jaren): # Parameters die later worden gevraagd
     # Rente in procent is al gedeeld door 100.
 
@@ -93,7 +95,7 @@ def spaarsimulatie(startbedrag, rente, storting, jaren): # Parameters die later 
 
     return kapitalen # Geeft lijstje met al de kapitalen
 
-#2. Berekenen hoeveel jaar tot doelbedrag
+# 2. Berekenen hoeveel jaar tot doelbedrag
 def doelberekening(doel, startbedrag, rente, storting): 
     kapitaal = startbedrag
 
@@ -109,6 +111,22 @@ def doelberekening(doel, startbedrag, rente, storting):
     # Lus is voorbij: Doel wordt na 1000 jaar niet gehaald
     return None, kapitaal # Gebeurt nooit
 
+# 3. Eindkapitaal per bank met zijn spaarrente, (returnt dictionary met eindkapitaalper bank, beste bank)
+def vergelijk_banken(banken, startbedrag, storting, jaren): # Deze parameters hebben we nodig
+    eindkapitalen = {} # Lege dictionary
+    beste_bank = None # Nog geen naam 
+
+    for naam in banken:
+        # De spaarsimulatie wordt opnieuw gebruikt! Het laatste element is het eindkapitaal.
+        kapitalen = spaarsimulatie(startbedrag, banken[naam]["spaarrente"], storting, jaren) # Gebruikt telkens de rente van de bank
+        eindkapitalen[naam] = kapitalen[-1] # Index van -1 betekent het laatste getal :) Dat eindkapitaal wordt opgeslagen naast de naam van de juiste bank.
+
+        # Is dit bank 1, of is hij beter (hoger eindkapitaal) dan de beste tot nu toe?
+        if beste_bank is None or eindkapitalen[naam] > eindkapitalen[beste_bank]:
+            beste_bank = naam # Als dat zo is, wordt dit de nieuwe beste bank.
+    return eindkapitalen, beste_bank # Geeft de dictionary en de naam van de beste terug.
+
+
 # MENU
 doorgaan = True
 while doorgaan:
@@ -116,8 +134,9 @@ while doorgaan:
     print("\nWat wil je doen?")
     print("1. Spaarsimulatie")
     print("2. Doelberekening")
+    print("3. Alle banken vergelijken")
 
-    keuze = input("Maak een keuze (1 of 2): ").strip()
+    keuze = input("Maak een keuze (1, 2 of 3): ").strip()
 
     # Op basis van keuze de juiste functie oproepen
     if keuze == "1": 
@@ -132,7 +151,6 @@ while doorgaan:
         print(f"\nGebruikte spaarrente: {rente * 100:.2f}%") # Procent weergeven --> terug * 100. Afronden op 0,01.
         print(f"\n{'Jaar':<6}{'Kapitaal':>14}") # Nieuwe regel, 6 tekens gereserveerd voor 'Jaar', links uitgelijnd. 14 tekens gereserveerd voor 'Kapitaal', rechts uitgelijnd.
         print("-" * 20) # Lijntje
-
         for jaar in range(1, jaren + 1):
             print(f"{jaar:<6}{kapitalen[jaar - 1]:>14,.2f}") # - 1 zodat index van kapitalen klopt (kapitalen afgerond op 0,01)
 
@@ -142,18 +160,39 @@ while doorgaan:
         rente = kies_rente(banken) # Rente is gedeeld door 100
         storting = vraag_getal("\nJaarlijkse storting (€): ")
 
-        #Functie oproepen en beide resultaten bewaren
+        #Functie oproepen en beide resultaten (hoelang het duurt, en het kapitaal van dan) bewaren
         jaren, kapitaal = doelberekening(doel, startbedrag, rente, storting)
 
         # Resultaat laten zien
+        print(f"\nGebruikte spaarrente: {rente * 100:.2f}%")
         if jaren is None: # Je geraakt er niet, lus is gestopt na 1000 jaar
             print("\nDit doel haal je nooit.")
         elif jaren == 0:
             print("\nJe hebt je doel al bereikt!")
         else:
             print(f"\nJe doel is behaald na {jaren} jaar. (Jouw kapitaal na {jaren} jaar: € {kapitaal:,.2f})")
+
+    elif keuze == "3":
+        # Rente komt uit banken
+        startbedrag = vraag_getal("\nStartbedrag (€): ")
+        storting = vraag_getal("Jaarlijkse storting (€): ")
+        jaren = vraag_jaren("Aantal jaar: ")
+
+        eindkapitalen, beste_bank = vergelijk_banken(banken, startbedrag, storting, jaren) # functie gebruikt spaarsimulatie() voor elke bank, met zijn spaarrente
+
+        # Tabel tonen
+        print(f"\nVergelijking na {jaren} jaar:")
+        print(f"{'Bank':<12}{'Spaarrente':>12}{'Eindkapitaal':>16}") # Enkele aanhalingstekens omdat het al in een f-string staat (kan in principe alijd)
+        print("-" * 40) # Lijntje dat overeenkomt met space
+        for naam in eindkapitalen: 
+            rente = banken[naam]["spaarrente"] * 100 # Om rente weer te geven in % (juiste spaarrente die hoort bij bank)
+            print(f"{naam:<12}{rente:>11.1f}%{eindkapitalen[naam]:>16.2f}") # Rente op 0,1 en eindkapitaal van overeenkomende bank op 0,01.
+
+        # Beste bank laten zien
+        print(f"\nBeste bank: {beste_bank} (eindkapitaal € {eindkapitalen[beste_bank]:,.2f})") # Het eindkapitaal dat hoort bij de beste bank
+        
     else:
-        print("Ongeldige keuze. Kies 1 of 2.")
+        print("Ongeldige keuze. Kies 1, 2 of 3.")
 
     doorgaan = vraag_ja_nee("\nWil je nog iets uitvoeren? (ja/nee): ")
 print("Tot ziens!")

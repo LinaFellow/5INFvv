@@ -2,6 +2,119 @@
 
 > Recentste entry bovenaan. Elke entry bevat mijn prompt en het antwoord van Claude.
 
+---
+ 
+## Entry 9 — 27 november 2026
+ 
+### Prompt
+ 
+> Ik heb de foutberekening aangepast, aangezien ik "nan" of "inf" niet ken. Ik heb er dit van gemaakt bij de vraag getal functie:
+>
+> ```python
+> if getal >= 0: # Geldig: niet negatief
+>                 return getal
+>             else:
+>                 print("Het getal mag niet negatief zijn.")
+>         except ValueError:
+>             # Bij lege invoer of tekst
+>             print("Geef een geldig bedrag in! (Bv. 100 of 2,50)")
+> ```
+>
+> en bij de vraag jaren functie:
+>
+> ```python
+> if jaren >= 1: # Geldig: minstens 1 jaar
+>                 return jaren
+>             else:
+>                 print("Het getal mag niet negatief zijn.")
+>         except ValueError:
+>             print("Geef een geldig aantal jaar in! (Bv. 5)")
+> ```
+>
+> Startgegevens heb ik wel gewoon bovenaan laten staan, dat is ok volgens mij.
+>
+>
+> Ik moet nu deze optie toevoegen:
+>
+> Alle banken vergelijken: eindkapitaal na n jaar per bank en de beste bank. Kun je hiermee helpen?
+ 
+### Antwoord
+ 
+
+```python
+def vergelijk_banken(banken, startbedrag, storting, jaren):
+    """Berekent het eindkapitaal per bank (met de spaarrente van die bank).
+    Geeft (dictionary met eindkapitaal per bank, naam van de beste bank) terug."""
+    eindkapitalen = {}
+    beste_bank = None
+ 
+    for naam in banken:
+        # De spaarsimulatie hergebruiken: het laatste element is het eindkapitaal
+        kapitalen = spaarsimulatie(startbedrag, banken[naam]["spaarrente"], storting, jaren)
+        eindkapitalen[naam] = kapitalen[-1]
+ 
+        # Is dit de eerste bank of beter dan de beste tot nu toe?
+        if beste_bank is None or eindkapitalen[naam] > eindkapitalen[beste_bank]:
+            beste_bank = naam
+ 
+    return eindkapitalen, beste_bank
+ 
+ 
+# ---------------------------------------------------------
+# MENU (hoofdprogramma)
+# ---------------------------------------------------------
+ 
+doorgaan = True
+ 
+# Het menu blijft terugkomen zolang de gebruiker nog iets wil uitvoeren
+while doorgaan:
+    # Menu tonen
+    print("\nWat wil je doen?")
+    print("1. Spaarsimulatie")
+    print("2. Doelberekening")
+    print("3. Alle banken vergelijken")
+ 
+    # Keuze van de gebruiker opvragen
+    keuze = input("Maak een keuze (1, 2 of 3): ").strip()
+
+ 
+    if keuze == "3":
+        # Gegevens opvragen (de rente komt uit de banken zelf)
+        startbedrag = vraag_getal("Startbedrag (€): ")
+        storting = vraag_getal("Jaarlijkse storting (€): ")
+        jaren = vraag_jaren("Aantal jaar: ")
+ 
+        # Functie oproepen en beide resultaten bewaren
+        eindkapitalen, beste_bank = vergelijk_banken(banken, startbedrag, storting, jaren)
+ 
+        # Tabel tonen
+        print(f"\nVergelijking na {jaren} jaar")
+        print(f"{'Bank':<12}{'Spaarrente':>12}{'Eindkapitaal':>16}")
+        print("-" * 40)
+        for naam in eindkapitalen:
+            rente = banken[naam]["spaarrente"] * 100
+            print(f"{naam:<12}{rente:>11.1f}%{eindkapitalen[naam]:>16,.2f}")
+ 
+        # Beste bank tonen
+        print(f"\nBeste bank: {beste_bank} (eindkapitaal € {eindkapitalen[beste_bank]:,.2f})")
+ 
+    else:
+        print("Ongeldige keuze, kies 1, 2 of 3.")
+ 
+    # Vragen of de gebruiker nog iets wil uitvoeren
+    doorgaan = vraag_ja_nee("\nWil je nog iets uitvoeren? (ja/nee): ")
+ 
+print("Tot ziens!")
+```
+ 
+Uitleg:
+ 
+- **Startgegevens bovenaan:** dat is prima. De dictionary `banken` is een vaste gegevensset en hoort dus vooraan, de functies volgen daarna. Het werkt omdat Python de dictionary al kent wanneer het menu onderaan loopt.
+- **Jouw aanpassing van `vraag_getal()` en `vraag_jaren()`:** 
+De foutmeldingen staan in het `if/else` en in de `except`, wat duidelijker is. Zonder `nan` en `inf` blijft `getal >= 0` genoeg voor gewone invoer.
+- **Nieuwe functie `vergelijk_banken(banken, startbedrag, storting, jaren)`:** hergebruikt `spaarsimulatie()` per bank met de spaarrente van die bank, neemt het laatste element van de lijst als eindkapitaal en houdt de beste bank bij. Ze geeft `(eindkapitalen, beste_bank)` terug, een dictionary en een naam.
+- **Menu-optie 3:** vraagt startbedrag, storting en aantal jaar (de rente komt uit de banken zelf), toont een tabel per bank en daarna de beste bank.
+- Getest met 1000 / 500 / 10 jaar: Bank Zuid wint met € 6.881,78 (Noord € 6.693,85, Oost € 6.511,90). Ook de foutieve invoer werd getest.
 
 # Opmerking:
 Ik heb aan verschillende prints een nieuwe regel \n toegevoegd, om de terminal overzichtelijker te maken.
