@@ -4,6 +4,123 @@
 
 ---
  
+## Entry 10 — 27 november 2026
+ 
+### Prompt
+ 
+> Voor de maandelijkse afbetaling a van een lening gebruik je deze formule, met K het geleende bedrag, i de maandrente (jaarrente / 12) en n het aantal maanden:
+>
+> ```
+> a = K · i / (1 − (1 + i)^(−n))
+> ```
+>
+> De nieuwe optie:
+> Een lening berekenen: maandelijkse afbetaling, totaal terug te betalen bedrag en totale interestkost.
+> Kan je mij hiermee helpen?
+ 
+### Antwoord
+ 
+Ja, de lening zit erin. De rest van het script blijft gelijk, dus hieronder staan de stukken die veranderd of nieuw zijn.
+ 
+**1. `kies_rente()` krijgt een extra parameter**, zodat dezelfde functie de spaarrente (sparen) of de leenrente (lenen) kan teruggeven:
+ 
+```python
+def kies_rente(banken, soort):
+    """Laat de gebruiker een bank kiezen of een eigen rente invullen.
+    soort is "spaarrente" of "leenrente".
+    Geeft de gekozen rente terug als fractie (0.02 betekent 2%)."""
+    namen = list(banken.keys())
+    eigen = len(namen) + 1          # het laatste nummer is "eigen rente"
+ 
+    while True:
+        # Keuzemenu tonen: eerst de banken, dan de eigen rente
+        print(f"\nKies de {soort}:")
+        for nummer in range(len(namen)):
+            naam = namen[nummer]
+            spaar = banken[naam]["spaarrente"] * 100
+            leen = banken[naam]["leenrente"] * 100
+            print(f"{nummer + 1}. {naam} (spaarrente {spaar:.1f}%, leenrente {leen:.1f}%)")
+        print(f"{eigen}. Eigen rente invullen")
+ 
+        keuze = input(f"Maak een keuze (1-{eigen}): ").strip()
+ 
+        try:
+            nummer = int(keuze)
+ 
+            if 1 <= nummer <= len(namen):
+                # Een bank gekozen: de gevraagde rente uit de dictionary halen
+                return banken[namen[nummer - 1]][soort]
+            elif nummer == eigen:
+                # Eigen rente in procent invullen en omzetten naar een fractie
+                return vraag_getal("Eigen rente per jaar (%): ") / 100
+        except ValueError:
+            # Lege invoer of tekst: we vallen hier terecht
+            pass
+ 
+        print(f"Ongeldige keuze, kies een nummer van 1 tot {eigen}.")
+```
+ 
+In optie 1 en 2 roep je nu `kies_rente(banken, "spaarrente")` op.
+ 
+**2. Nieuwe functie `lening()`** (zet ze bij de andere functies, vóór het menu):
+ 
+```python
+def lening(bedrag, jaarrente, maanden):
+    """Berekent een lening met vaste maandelijkse afbetaling.
+    De jaarrente is een fractie (0.06 betekent 6%).
+    Geeft (maandelijkse afbetaling, totaal terug te betalen, totale interestkost) terug."""
+    # De maandrente is de jaarrente gedeeld door 12
+    i = jaarrente / 12
+ 
+    if i == 0:
+        # Zonder rente kan de formule niet (delen door 0): gewoon gelijk verdelen
+        afbetaling = bedrag / maanden
+    else:
+        # a = K * i / (1 - (1 + i)^(-n))
+        afbetaling = bedrag * i / (1 - (1 + i) ** (-maanden))
+ 
+    totaal = afbetaling * maanden
+    interest = totaal - bedrag
+ 
+    return afbetaling, totaal, interest
+```
+ 
+**3. Menu**: voeg `print("4. Een lening berekenen")` toe, pas de vraag aan naar `"Maak een keuze (1, 2, 3 of 4): "` en voeg dit blok toe vóór de laatste `else`:
+ 
+```python
+    elif keuze == "4":
+        # Gegevens opvragen
+        bedrag = vraag_getal("Geleend bedrag (€): ")
+        jaarrente = kies_rente(banken, "leenrente")
+        jaren = vraag_jaren("Looptijd in jaar: ")
+ 
+        # De formule rekent in maanden
+        maanden = jaren * 12
+ 
+        # Functie oproepen en de drie resultaten bewaren
+        afbetaling, totaal, interest = lening(bedrag, jaarrente, maanden)
+ 
+        # Resultaat tonen
+        print(f"\nGebruikte leenrente: {jaarrente * 100:.2f}% per jaar")
+        print(f"Looptijd: {maanden} maanden")
+        print(f"Maandelijkse afbetaling:  € {afbetaling:,.2f}")
+        print(f"Totaal terug te betalen:  € {totaal:,.2f}")
+        print(f"Totale interestkost:      € {interest:,.2f}")
+ 
+    else:
+        print("Ongeldige keuze, kies 1, 2, 3 of 4.")
+```
+ 
+Een paar dingen die ik bewust zo gedaan heb:
+ 
+- **Rente 0%:** de formule deelt dan door `1 − 1 = 0` en het programma zou crashen. Daarom staat er een `if i == 0:` die het bedrag gewoon gelijk verdeelt.
+- **Looptijd in jaar:** ik vraag de looptijd in jaar en reken het om met `jaren * 12`, zodat ik `vraag_jaren()` kan hergebruiken. Wil je looptijden in maanden toelaten (bijvoorbeeld 18 maanden), dan heb je een tweede variant van die vraagfunctie nodig.
+- **Leenrente:** voor de lening gebruikt het programma de leenrente van de bank, niet de spaarrente.
+ 
+Getest met 10.000 over 5 jaar bij Bank Zuid (6%): € 193,33 per maand, € 11.599,68 in totaal en € 1.599,68 interest. Dat komt overeen met een aparte berekening met de formule. Met 0% rente geeft 12.000 over 2 jaar € 500,00 per maand.
+
+---
+ 
 ## Entry 9 — 27 november 2026
  
 ### Prompt

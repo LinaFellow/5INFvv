@@ -39,15 +39,16 @@ def vraag_jaren(vraag): # Vraagt een aantal jaar = geheel getal, min. 1 en blijf
         except ValueError:
             print("Geef een geldig aantal jaar in! (Bv. 5)")
 
-def kies_rente(banken):
+def kies_rente(banken, soort):
     # Functie die een bank laat kiezen of een eigen rente invullen. 
     # Geeft de spaarrente terug als fractie (0.02 betekent 2%)
+    # Soort betekent soort rente, spaarrente of leenrente.
     namen = list(banken.keys()) # Zet de sleutelwaarden van de dictionary 'banken' om in een lijst.
     eigen_rente = len(namen) + 1 # Het laatste nummer, om je eigen rente in te voeren, is 1 hoger dan het aantal banken.
     
     while True:
         # Keuzemenu tonen! (eerst banken, dan eigen rente)
-        print("\nKies een rente:")
+        print(f"\nKies de {soort}:") # Spaarrente of leenrente
         for nummer in range(len(namen)): # Steeds volgende nummer tot de lengte van 'namen'
             naam = namen[nummer] # De naam van de bank komt overeen met de juiste index in de lijst
             spaarrente = banken[naam]["spaarrente"] * 100 # De juiste spaarrente die overeenkomt met de naam van de bank
@@ -63,7 +64,7 @@ def kies_rente(banken):
             
             if 1 <= nummer <= len(namen): # Als input tussen 1 en aantal banken ligt
                 # Er is dus een bank gekozen: spaarrente uit dictionary halen
-                return banken[namen[nummer - 1]]["spaarrente"] # Pakt de juiste spaarrente van de juiste bank (- 1 zodat index klopt)
+                return banken[namen[nummer - 1]][soort] # Pakt de juiste spaarrente van de juiste bank (- 1 zodat index klopt)
             elif nummer == eigen_rente: # Als je voor eigen rente hebt gekozen
                 # Eigen rente in % invullen en delen door 100
                 return vraag_getal("Eigen rente per jaar (%): ") / 100
@@ -126,6 +127,18 @@ def vergelijk_banken(banken, startbedrag, storting, jaren): # Deze parameters he
             beste_bank = naam # Als dat zo is, wordt dit de nieuwe beste bank.
     return eindkapitalen, beste_bank # Geeft de dictionary en de naam van de beste terug.
 
+# 4. Berekenen lening met vaste maandelijkse afbetaling
+def lening(bedrag, jaarrente, maanden): # We moeten eerst nog het aantal maanden weten
+    i = jaarrente / 12 # Maandrente
+    if i == 0:
+        # Delen door 0 gaat niet! Wordt gelijk verdeeld
+        afbetaling = bedrag / maanden
+    else:
+        # a = K * i / (1 - (1 + i)^(-n))
+        afbetaling = bedrag * i / (1 - (1 + i) ** (-maanden))
+    totaal = afbetaling * maanden # Wat je in totaal moet terugbetalen
+    interest = totaal - bedrag # Wat je moet betalen aan interest
+    return afbetaling, totaal, interest # Maandeljkse afbetaling, totaal terug te betalen, totale interestkost
 
 # MENU
 doorgaan = True
@@ -135,13 +148,14 @@ while doorgaan:
     print("1. Spaarsimulatie")
     print("2. Doelberekening")
     print("3. Alle banken vergelijken")
+    print("4. Een lening berekenen")
 
-    keuze = input("Maak een keuze (1, 2 of 3): ").strip()
+    keuze = input("Maak een keuze (1, 2, 3 of 4): ").strip()
 
     # Op basis van keuze de juiste functie oproepen
     if keuze == "1": 
         startbedrag = vraag_getal("\nStartbedrag (€): ")
-        rente = kies_rente(banken) # Rente is gedeeld door 100
+        rente = kies_rente(banken, "spaarrente") # Rente is gedeeld door 100
         storting = vraag_getal("\nJaarlijkse storting (€): ")
         jaren = vraag_jaren("Aantal jaar: ")
 
@@ -157,7 +171,7 @@ while doorgaan:
     elif keuze == "2":
         doel = vraag_getal("\nDoelbedrag (€): ")
         startbedrag = vraag_getal("Startbedrag (€): ")
-        rente = kies_rente(banken) # Rente is gedeeld door 100
+        rente = kies_rente(banken, "spaarrente") # Rente is gedeeld door 100
         storting = vraag_getal("\nJaarlijkse storting (€): ")
 
         #Functie oproepen en beide resultaten (hoelang het duurt, en het kapitaal van dan) bewaren
@@ -190,9 +204,24 @@ while doorgaan:
 
         # Beste bank laten zien
         print(f"\nBeste bank: {beste_bank} (eindkapitaal € {eindkapitalen[beste_bank]:,.2f})") # Het eindkapitaal dat hoort bij de beste bank
+
+    elif keuze == "4":
+        bedrag = vraag_getal("\nGeleend bedrag (€): ")
+        jaarrente = kies_rente(banken, "leenrente") # De parameters van banken met bijbehorende leenrente worden gebruikt in de functie om deze te tonen.
+        jaren = vraag_jaren("Looptijd van de lening in jaar: ") # In jaar, zodat de functie vraag_jaren() hergebruikt kan worden.
+
+        maanden = jaren * 12 # Formule die in de functie lening() zit, rekent in maanden
+
+        afbetaling, totaal, interest = lening(bedrag, jaarrente, maanden) # Parameters die net gevraagd zijn in functie duwen
+
+        print(f"\nGebruikte leenrente: {jaarrente * 100:.2f}% per jaar")
+        print(f"Looptijd: {maanden} maanden")
+        print(f"De maandelijkse afbetaling:     € {afbetaling:,.2f}")
+        print(f"Totaal terug te betalen bedrag: € {totaal:,.2f}")
+        print(f"De totale interestkost:         € {interest:,.2f}")
         
     else:
-        print("Ongeldige keuze. Kies 1, 2 of 3.")
+        print("Ongeldige keuze. Kies 1, 2, 3 of 4.")
 
     doorgaan = vraag_ja_nee("\nWil je nog iets uitvoeren? (ja/nee): ")
 print("Tot ziens!")
