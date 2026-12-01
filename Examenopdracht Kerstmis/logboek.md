@@ -2,6 +2,208 @@
 
 > Recentste entry bovenaan. Elke entry bevat mijn prompt en het antwoord van Claude.
 
+
+---
+ 
+## Entry 12 — 27 november 2026
+ 
+### Prompt
+ 
+> In het menu moest ook nog de optie 'stoppen' staan. Ik heb deze zelf toegevoegd: In het menu heb ik als zesde optie "Stoppen" bijgevoegd. De vraag om een keuze te maken print nu "Maak een keuze (1 - 6): ". Als je geen juiste keuze hebt gemaakt print hij `"Ongeldige keuze. Kies 1, 2, 3, 4, 5 of 6."`.  Om deze optie te doen werken heb ik het zo gedaan:
+>
+> ```python
+> elif keuze == "6":
+>         doorgaan = False
+> ```
+>
+> Is dat juist zo?
+>
+> Nu moet er nog iets gebeuren met de doorgaan = vraag_ja_nee("..."), want anders gaat dat toch nog gevraagd worden wanneer je al gekozen hebt om te stoppen. Hoe los ik dit op? Moet die anders helemaal weg? Dan heb ik die functie vraag_ja_nee voor niks?
+ 
+### Antwoord
+ 
+**Is jouw stuk juist?** Ja. `elif keuze == "6": doorgaan = False` is correct, en de bijgewerkte menutekst en foutmelding ook. De `while doorgaan:`-lus stopt na deze ronde en daarna print het programma "Tot ziens!".
+ 
+**Het probleem dat je zelf opmerkt klopt:** onderaan de lus staat `doorgaan = vraag_ja_nee(...)`. Die regel loopt ook nadat je 6 koos, vraagt dan nog "Wil je nog iets uitvoeren?" en zet `doorgaan` weer op `True` als je "ja" antwoordt. De `False` van keuze 6 gaat dan verloren.
+ 
+**De oplossing:** de vraag enkel stellen als de gebruiker niet gekozen heeft om te stoppen. Vervang de laatste regels van de lus door:
+ 
+```python
+    # Enkel vragen als de gebruiker niet gekozen heeft om te stoppen
+    if keuze != "6":
+        doorgaan = vraag_ja_nee("\nWil je nog iets uitvoeren? (ja/nee): ")
+```
+ 
+**Moet `vraag_ja_nee()` weg?** Nee, laat ze staan. Ze werkt nog steeds na optie 1 tot en met 5: bij "nee" stopt het programma, bij "ja" komt het menu terug. Optie 6 is een snelle uitgang zonder vraag, voor wie meteen wil stoppen.
+ 
+Getest: enkel `6` kiezen stopt meteen. Optie 1 uitvoeren, "ja" antwoorden en daarna `6` kiezen stopt zonder tweede vraag. Optie 1 uitvoeren met "nee" stopt ook.
+ 
+Een kleine opmerking: bij een ongeldige keuze (bijvoorbeeld `9`) vraagt het programma nu ook "Wil je nog iets uitvoeren?". Dat is niet fout, maar wat vreemd. Wil je dat vermijden, gebruik dan `if keuze in ["1", "2", "3", "4", "5"]:` in plaats van `if keuze != "6":`. Bij een ongeldige keuze komt dan meteen het menu terug.
+
+# Kleine aanpassingen
+Nog eens gekeken naar de verplichte bouwstenen
+--> De functies moesten met docstrings ("""x""") 
+    Ik heb dit voor 6 functies aangepast.
+
+--> Bedragen en percentages moeten allemaal met 2 decimalen via f-strings ({:.2f})
+    Dit moest nog op 4 plekken (rentes) veranderen, ipv op 1 decimaal. 
+
+--> In het menu moet ook een keuze "stoppen" bestaan. Ik had tot nu toe enkel dat hij deze optie vroeg nadat je iets had uitgevoerd.
+
+# Opmerking: Fout gevonden!!
+Bij de 2 functies kies_rente(banken) en kies_banken(banken), krijg je geen foutmelding als je een integer typt dat buiten het interval ligt. Dit komt omdat fouten worden opgevangen met ValueError, en dit gebeurt enkel bij een tekst, niet bij negatieve getallen, 0 of getallen hoger dan het aantal banken (opties). Hij stelde dus enkel de vraag opnieuw. Om dit wel te doen kloppen, heb ik een else toegevoegd.
+            else:
+                print(f"Ongeldige keuze, kies een nummer van 1 tot {eigen_rente}.")
+Ook bij kies_banken:             
+            else:
+                print(f"Ongeldige keuze. Kies een nummer van 1 tot {len(namen)}") 
+
+
+# Mini-opmerking:
+Bij het uitvoeren van de lening berekenen, werd de looptijd in maanden geprint. Ik heb hier achter nog deze looptijd in jaren gezet, voor het geval dat de lening vele jaren duurt en het aantal maanden zeer hoog is. 
+
+print(f"Looptijd: {maanden} maanden ({jaren} jaar)")
+
+Ook heb ik weer op verschillende plaatsen nieuwe regels (\n) toegevoegd, om de terminal overzichtelijker te maken.
+
+---
+ 
+## Entry 11 — 27 november 2026
+ 
+### Prompt
+ 
+> Nu gaan we deze optie toevoegen:
+> "Een bank toevoegen of de rentevoet van een bank aanpassen."
+ 
+### Antwoord
+ 
+Alleen de nieuwe of aangepaste stukken, de rest blijft gelijk.
+ 
+**1. Nieuwe functies** (bij de andere functies, vóór het menu):
+ 
+```python
+def vraag_banknaam(banken):
+    """Vraagt de naam van een nieuwe bank. De naam mag niet leeg zijn en nog niet bestaan."""
+    while True:
+        naam = input("Naam van de nieuwe bank: ").strip()
+ 
+        # Bestaat er al een bank met dezelfde naam (hoofdletters maken niet uit)?
+        bestaat = False
+        for bestaande in banken:
+            if bestaande.lower() == naam.lower():
+                bestaat = True
+ 
+        if naam == "":
+            print("De naam mag niet leeg zijn.")
+        elif bestaat:
+            print("Er bestaat al een bank met die naam.")
+        else:
+            return naam
+ 
+ 
+def kies_bank(banken):
+    """Laat de gebruiker een bank kiezen uit een genummerde lijst. Geeft de naam van de bank terug."""
+    namen = list(banken.keys())
+ 
+    while True:
+        print("\nKies een bank:")
+        for nummer in range(len(namen)):
+            naam = namen[nummer]
+            spaar = banken[naam]["spaarrente"] * 100
+            leen = banken[naam]["leenrente"] * 100
+            print(f"{nummer + 1}. {naam} (spaarrente {spaar:.1f}%, leenrente {leen:.1f}%)")
+ 
+        keuze = input(f"Maak een keuze (1-{len(namen)}): ").strip()
+ 
+        try:
+            nummer = int(keuze)
+ 
+            if 1 <= nummer <= len(namen):
+                return namen[nummer - 1]
+        except ValueError:
+            # Lege invoer of tekst: we vallen hier terecht
+            pass
+ 
+        print(f"Ongeldige keuze, kies een nummer van 1 tot {len(namen)}.")
+ 
+ 
+def vraag_soort():
+    """Vraagt welke rente aangepast wordt. Geeft "spaarrente" of "leenrente" terug."""
+    while True:
+        print("\nWelke rente wil je aanpassen?")
+        print("1. Spaarrente")
+        print("2. Leenrente")
+        keuze = input("Maak een keuze (1 of 2): ").strip()
+ 
+        if keuze == "1":
+            return "spaarrente"
+        elif keuze == "2":
+            return "leenrente"
+ 
+        print("Ongeldige keuze, kies 1 of 2.")
+ 
+ 
+def bank_toevoegen(banken, naam, spaarrente, leenrente):
+    """Voegt een bank toe aan de dictionary en geeft de dictionary terug.
+    De rentes zijn fracties (0.02 betekent 2%)."""
+    banken[naam] = {"spaarrente": spaarrente, "leenrente": leenrente}
+    return banken
+ 
+ 
+def rente_aanpassen(banken, naam, soort, nieuwe_rente):
+    """Past de spaarrente of leenrente van een bank aan en geeft de dictionary terug.
+    De nieuwe rente is een fractie (0.02 betekent 2%)."""
+    banken[naam][soort] = nieuwe_rente
+    return banken
+```
+ 
+**2. Menu**: voeg `print("5. Een bank toevoegen of de rente van een bank aanpassen")` toe, pas de vraag aan naar `"Maak een keuze (1, 2, 3, 4 of 5): "` en voeg dit blok toe vóór de laatste `else`:
+ 
+```python
+    elif keuze == "5":
+        # Een tweede keuze: toevoegen of aanpassen
+        print("\n1. Een bank toevoegen")
+        print("2. De rente van een bank aanpassen")
+        deelkeuze = input("Maak een keuze (1 of 2): ").strip()
+ 
+        if deelkeuze == "1":
+            # Gegevens van de nieuwe bank opvragen (percentages omzetten naar fracties)
+            naam = vraag_banknaam(banken)
+            spaarrente = vraag_getal("Spaarrente per jaar (%): ") / 100
+            leenrente = vraag_getal("Leenrente per jaar (%): ") / 100
+ 
+            # Functie oproepen en de bijgewerkte dictionary bewaren
+            banken = bank_toevoegen(banken, naam, spaarrente, leenrente)
+            print(f"\n{naam} is toegevoegd.")
+ 
+        elif deelkeuze == "2":
+            # Bank en soort rente kiezen, daarna de nieuwe rente opvragen
+            naam = kies_bank(banken)
+            soort = vraag_soort()
+            oude_rente = banken[naam][soort] * 100
+            nieuwe_rente = vraag_getal(f"Nieuwe {soort} per jaar (%): ") / 100
+ 
+            # Functie oproepen en de bijgewerkte dictionary bewaren
+            banken = rente_aanpassen(banken, naam, soort, nieuwe_rente)
+            print(f"\nDe {soort} van {naam} is aangepast van {oude_rente:.1f}% naar {nieuwe_rente * 100:.1f}%.")
+ 
+        else:
+            print("Ongeldige keuze, kies 1 of 2.")
+ 
+    else:
+        print("Ongeldige keuze, kies 1, 2, 3, 4 of 5.")
+```
+ 
+Wat je moet weten:
+ 
+- **Dictionary wordt aangepast:** een dictionary die je aan een functie meegeeft, wordt in de functie zelf gewijzigd. De functies geven hem ook terug, zodat in het menu duidelijk staat dat `banken` bijgewerkt is.
+- **Nieuwe banken tellen overal mee:** `kies_rente()`, `kies_bank()` en `vergelijk_banken()` lopen telkens door de dictionary. Een nieuwe bank verschijnt dus automatisch in de keuzelijsten en in de vergelijking, en "Eigen rente invullen" schuift een nummer op.
+- **Niet bewaard:** de wijzigingen gelden enkel zolang het programma draait. Bij een nieuwe start staan de drie banken uit het begin er weer in.
+- **Naam:** een lege naam of een naam die al bestaat (ook met andere hoofdletters) wordt geweigerd. De rentes gaan door `vraag_getal()`, dus een komma werkt en een negatief getal niet.
+- **Tabel:** bij optie 3 is de bankkolom 12 tekens breed. Een langere banknaam verschuift de tabel. Verander dan `{naam:<12}` en `{'Bank':<12}` naar `<20`, en `"-" * 40` naar `"-" * 48`.
+ 
+Getest: een bank toevoegen (Bank West, 3% spaar en 7% leen) verschijnt in de vergelijking en wint met € 7.075,86 na 10 jaar. De spaarrente van Bank Oost aanpassen van 1,5% naar 4,5% maakt Bank Oost de beste bank (€ 7.697,07). Lege en dubbele namen en foute keuzes worden herhaald.
+
 ---
  
 ## Entry 10 — 27 november 2026
