@@ -2,6 +2,69 @@
 
 > Recentste entry bovenaan. Elke entry bevat mijn prompt en het antwoord van Claude.
 
+---
+ 
+## Entry 13 — 27 november 2026
+ 
+### Prompt
+ 
+> Wat als je twee banken hebt toegevoegd met dezelfde hoge spaarrente, of eentje met de zelfde spaarrente als bank zuid, dan krijg je niet beide beste banken, maar de eerste ( ook niet de tweede want dat eindkapitaal is dan niet strikt groter). Moet ik dit aanpassen? Ik weet niet of het dan te moeilijk wordt. Ik mag geen sum(), max() of min() gebruiken.
+ 
+### Antwoord
+ 
+Ja, je merkt het goed op: `>` is strikt, dus bij een gelijkstand blijft enkel de eerste bank over. Het is een kleine aanpassing en je hebt geen `max()` nodig. De oplossing is twee rondes:
+ 
+1. In de eerste ronde bereken je het eindkapitaal per bank en houd je het hoogste bedrag bij.
+2. In de tweede ronde verzamel je in een lijst alle banken met dat hoogste bedrag.
+ 
+**1. `vergelijk_banken()` vervangen:**
+ 
+```python
+def vergelijk_banken(banken, startbedrag, storting, jaren):
+    """Berekent het eindkapitaal per bank (met de spaarrente van die bank).
+    Geeft (dictionary met eindkapitaal per bank, lijst met de beste bank(en)) terug."""
+    eindkapitalen = {}
+    hoogste = None
+ 
+    # Eerste ronde: eindkapitaal per bank berekenen en het hoogste bijhouden
+    for naam in banken:
+        # De spaarsimulatie hergebruiken: het laatste element is het eindkapitaal
+        kapitalen = spaarsimulatie(startbedrag, banken[naam]["spaarrente"], storting, jaren)
+        eindkapitalen[naam] = kapitalen[-1]
+ 
+        # Is dit het eerste bedrag of hoger dan het hoogste tot nu toe?
+        if hoogste is None or eindkapitalen[naam] > hoogste:
+            hoogste = eindkapitalen[naam]
+ 
+    # Tweede ronde: alle banken met het hoogste eindkapitaal verzamelen
+    beste_banken = []
+    for naam in eindkapitalen:
+        if eindkapitalen[naam] == hoogste:
+            beste_banken.append(naam)
+ 
+    return eindkapitalen, beste_banken
+```
+ 
+**2. In het menu (optie 3)** pas je de oproep aan naar `eindkapitalen, beste_banken = vergelijk_banken(...)` en vervang je het stuk "Beste bank tonen" door:
+ 
+```python
+        # Beste bank(en) tonen
+        eindkapitaal = eindkapitalen[beste_banken[0]]
+        if len(beste_banken) == 1:
+            print(f"\nBeste bank: {beste_banken[0]} (eindkapitaal € {eindkapitaal:,.2f})")
+        else:
+            print(f"\nBeste banken, met hetzelfde eindkapitaal van € {eindkapitaal:,.2f}:")
+            for naam in beste_banken:
+                print(f"- {naam}")
+```
+ 
+Wat je moet weten:
+ 
+- **Gelijk is echt gelijk:** twee banken met dezelfde spaarrente doorlopen exact dezelfde berekening en krijgen dus exact hetzelfde eindkapitaal. De controle `==` werkt hier betrouwbaar.
+- **Lijst in plaats van naam:** de functie geeft nu een lijst met de beste bank(en) terug. Bij één winnaar staat er één naam in, bij een gelijkstand meerdere.
+- **Alle banken gelijk:** hebben alle banken hetzelfde eindkapitaal (bijvoorbeeld bij startbedrag 0 en storting 0), dan staan ze allemaal in de lijst.
+ 
+Getest: met Bank West en Bank X op 2,5% (zoals Bank Zuid) worden alle drie getoond als beste banken met € 6.881,78. Met twee nieuwe banken op 9% worden enkel die twee getoond (€ 9.963,83). Zonder gelijkstand blijft het resultaat één bank, Bank Zuid.
 
 ---
  

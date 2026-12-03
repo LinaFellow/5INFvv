@@ -171,17 +171,23 @@ def doelberekening(doel, startbedrag, rente, storting):
 # 3. Eindkapitaal per bank met zijn spaarrente, (returnt dictionary met eindkapitaalper bank, beste bank)
 def vergelijk_banken(banken, startbedrag, storting, jaren): # Deze parameters hebben we nodig
     eindkapitalen = {} # Lege dictionary
-    beste_bank = None # Nog geen naam 
+    hoogste = None 
 
     for naam in banken:
         # De spaarsimulatie wordt opnieuw gebruikt! Het laatste element is het eindkapitaal.
         kapitalen = spaarsimulatie(startbedrag, banken[naam]["spaarrente"], storting, jaren) # Gebruikt telkens de rente van de bank
         eindkapitalen[naam] = kapitalen[-1] # Index van -1 betekent het laatste getal :) Dat eindkapitaal wordt opgeslagen naast de naam van de juiste bank.
 
-        # Is dit bank 1, of is hij beter (hoger eindkapitaal) dan de beste tot nu toe?
-        if beste_bank is None or eindkapitalen[naam] > eindkapitalen[beste_bank]:
-            beste_bank = naam # Als dat zo is, wordt dit de nieuwe beste bank.
-    return eindkapitalen, beste_bank # Geeft de dictionary en de naam van de beste terug.
+        # Is dit eindkapitaal het eerste bedrag, of is het hoger dan hoogste tot nu toe?
+        if hoogste is None or eindkapitalen[naam] > hoogste:
+            hoogste = eindkapitalen[naam] # Als dat zo is, wordt de naam van deze bank, de hoogste.
+
+        beste_banken = [] # Nu nog lege lijst
+        for naam in eindkapitalen: # Voor elke bank
+            if eindkapitalen[naam] == hoogste: # Als die bank het hoogste eindkapitaal heeft
+                beste_banken.append(naam) # Wordt de naam van deze bank toegevoegd.
+ 
+    return eindkapitalen, beste_banken # Geeft de dictionary en de naam van de beste terug.
 
 # 4. Berekenen lening met vaste maandelijkse afbetaling
 def lening(bedrag, jaarrente, maanden): # We moeten eerst nog het aantal maanden weten
@@ -261,7 +267,7 @@ while doorgaan:
         storting = vraag_getal("Jaarlijkse storting (€): ")
         jaren = vraag_jaren("Aantal jaar: ")
 
-        eindkapitalen, beste_bank = vergelijk_banken(banken, startbedrag, storting, jaren) # functie gebruikt spaarsimulatie() voor elke bank, met zijn spaarrente
+        eindkapitalen, beste_banken = vergelijk_banken(banken, startbedrag, storting, jaren) # functie gebruikt spaarsimulatie() voor elke bank, met zijn spaarrente
 
         # Tabel tonen
         print(f"\nVergelijking na {jaren} jaar:")
@@ -272,7 +278,13 @@ while doorgaan:
             print(f"{naam:<12}{rente:>11.2f}%{eindkapitalen[naam]:>16,.2f}") # Rente op 0,01 en eindkapitaal van overeenkomende bank op 0,01. !! de ,.2f betekent duizendtalscheiding
 
         # Beste bank laten zien
-        print(f"\nBeste bank: {beste_bank} (eindkapitaal € {eindkapitalen[beste_bank]:,.2f})") # Het eindkapitaal dat hoort bij de beste bank
+        eindkapitaal = eindkapitalen[beste_banken[0]]
+        if len(beste_banken) == 1: # Als er 1 beste bank is
+            print(f"\nBeste bank: {beste_banken[0]} (eindkapitaal € {eindkapitaal:,.2f})") # Het eindkapitaal dat hoort bij de beste bank
+        else: # Als er meer beste banken zijn
+            print(f"\nBeste banken, met hetzelfde eindkapitaal van € {eindkapitaal:,.2f}: ")
+            for naam in beste_banken:
+                print(f"- {naam}")
 
     elif keuze == "4":
         bedrag = vraag_getal("\nGeleend bedrag (€): ")
@@ -320,7 +332,7 @@ while doorgaan:
     else:
         print("Ongeldige keuze. Kies 1, 2, 3, 4, 5 of 6.")
 
-    if keuze != "6": # Is niet geljk aan (kan ook met if in interval 1 tot 5, zodat menu opieuw komt na foutmelding ipv ja/nee)
+    if keuze != "6": # Is niet gelijk aan (kan ook met if in interval 1 tot 5, zodat menu opieuw komt na foutmelding ipv ja/nee)
         doorgaan = vraag_ja_nee("\nWil je nog iets uitvoeren? (ja/nee): ")
-print("Tot ziens!")
+print("\nTot ziens!")
 
