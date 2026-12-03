@@ -4,6 +4,94 @@
 
 ---
  
+## Entry 15 — 27 november 2026
+ 
+### Prompt
+ 
+> Oke top! De rente is samengesteld: elk jaar krijg je ook rente op de rente.
+> We zullen dit nu doen. Ik wil een mooie tabel layout, maar het moet wel een efficiënte code zijn. Ik denk dat het beste is om deze in optie 4 te steken.
+ 
+### Antwoord
+ 
+Gedaan, in optie 4. De rest van het script blijft gelijk.
+ 
+**1. Nieuwe functie** (bij de andere functies, vóór het menu):
+ 
+```python
+def aflossingstabel(bedrag, jaarrente, maanden, afbetaling):
+    """Geeft een lijst terug met per maand een dictionary: maand, rentedeel, kapitaaldeel en saldo.
+    De jaarrente is een fractie (0.06 betekent 6%). De afbetaling komt uit lening()."""
+    i = jaarrente / 12
+    saldo = bedrag
+    tabel = []
+ 
+    for maand in range(1, maanden + 1):
+        # De rente wordt telkens berekend op het saldo dat nog openstaat
+        rentedeel = saldo * i
+        kapitaaldeel = afbetaling - rentedeel
+        saldo -= kapitaaldeel
+ 
+        # Door afrondingen blijft er na de laatste maand een piepklein restje over: dat is 0
+        if maand == maanden:
+            saldo = 0
+ 
+        tabel.append({"maand": maand, "rentedeel": rentedeel,
+                      "kapitaaldeel": kapitaaldeel, "saldo": saldo})
+ 
+    return tabel
+```
+ 
+**2. Menu, optie 4:** voeg dit toe onder de regel `print(f"Totale interestkost: ...")`, nog binnen het blok van optie 4:
+ 
+```python
+        # Aflossingstabel enkel tonen als de gebruiker dat wil (een lange lening geeft veel regels)
+        if vraag_ja_nee("\nWil je de aflossingstabel zien? (ja/nee): "):
+            tabel = aflossingstabel(bedrag, jaarrente, maanden, afbetaling)
+ 
+            # Titel en kolomkoppen
+            print(f"\n{'Maand':>6}{'Rentedeel':>14}{'Kapitaaldeel':>16}{'Openstaand saldo':>20}")
+            print("-" * 56)
+ 
+            # Elke maand een regel; ondertussen de totalen optellen
+            totaal_rente = 0
+            totaal_kapitaal = 0
+            for rij in tabel:
+                totaal_rente += rij["rentedeel"]
+                totaal_kapitaal += rij["kapitaaldeel"]
+                print(f"{rij['maand']:>6}{rij['rentedeel']:>14,.2f}"
+                      f"{rij['kapitaaldeel']:>16,.2f}{rij['saldo']:>20,.2f}")
+ 
+            # Totalen onderaan
+            print("-" * 56)
+            print(f"{'Totaal':>6}{totaal_rente:>14,.2f}{totaal_kapitaal:>16,.2f}")
+```
+ 
+Zo ziet de uitvoer eruit (10.000 bij Bank Zuid, 1 jaar):
+ 
+```
+ Maand     Rentedeel    Kapitaaldeel    Openstaand saldo
+--------------------------------------------------------
+     1         50.00          810.66            9,189.34
+     2         45.95          814.72            8,374.62
+   ...
+    11          8.54          852.12              856.38
+    12          4.28          856.38                0.00
+--------------------------------------------------------
+Totaal        327.97       10,000.00
+```
+ 
+Wat je moet weten:
+ 
+- **Samengestelde rente:** het rentedeel wordt elke maand berekend op het saldo dat nog openstaat, dus rente op rente, met dezelfde maandrente (`jaarrente / 12`) als in je formule. Daarom klopt de tabel exact met `lening()`: de rentedelen samen zijn € 327,97, precies de interestkost van het resultaat erboven, en de kapitaaldelen samen zijn het geleende bedrag.
+- **Efficiënt:** het maandbedrag geef je als parameter mee, zodat `lening()` niet opnieuw wordt berekend. De tabel komt uit één `for`-lus, en de totalen worden in de lus van het afdrukken opgeteld, zonder extra lus en zonder `sum()`.
+- **Layout:** de kolommen zijn rechts uitgelijnd met vaste breedtes, met een scheidingslijn boven en onder en een totaalregel. De f-string over twee regels (tussen haakjes, zonder `+`) houdt de lange `print` leesbaar.
+- **Laatste saldo:** na 60 maanden blijft er door afrondingen een restje over van ongeveer −0,0000000002. Zonder de regel `saldo = 0` zou er `-0.00` staan, daarom zet ik het saldo in de laatste maand op 0.
+- **0% rente:** werkt vanzelf. Het rentedeel is dan overal 0,00 en het kapitaaldeel gelijk aan het maandbedrag.
+ 
+Getest met 12 maanden en 60 maanden (totaal rente € 1.599,68, zoals de lening zelf), met 0% rente, en met "nee" op de vraag om de tabel te tonen.
+
+---
+ 
 ## Entry 13 — 27 november 2026
  
 ### Prompt

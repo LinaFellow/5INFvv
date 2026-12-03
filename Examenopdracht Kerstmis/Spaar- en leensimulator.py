@@ -202,6 +202,27 @@ def lening(bedrag, jaarrente, maanden): # We moeten eerst nog het aantal maanden
     interest = totaal - bedrag # Wat je moet betalen aan interest
     return afbetaling, totaal, interest # Maandeljkse afbetaling, totaal terug te betalen, totale interestkost
 
+# 4.1 Uitbreiding: aflossingstabel
+def aflossingstabel(bedrag, jaarrente, maanden, afbetaling):
+    """Geeft lijst terug met dictionary per maand: de maand, het rentedeel, het kapitaaldeel en het saldo.
+    De jaarrente is gedeeld door 100. De afbetaling komt uit lening()!"""
+    i = jaarrente / 12 # maandrente
+    saldo = bedrag
+    tabel = [] # lege lijst
+
+    for maand in range(1, maanden + 1): # Stopt na de laatste maand. Start bij 1, de + 1 is zodat laatste maand ook meedoet.
+        # Rente = berekend op nog openstaande saldo van dat moment.
+        rentedeel = saldo * i # Het rentebedrag: het terug te betalen saldo * 0,0x (maandelijkse leenrente i)
+        kapitaaldeel = afbetaling - rentedeel # Afbetaling is een vast bedrag, trek hier dus het rentedeel vanaf. Wat overblijft is het bedrag waarmee je je schuld verlaagt.
+        saldo -= kapitaaldeel # Voor het volgende saldo, wordt het kapitaaldeel afgetrokken. Dit is het nog openstaande bedrag (excl rente).
+
+        if maand == maanden: # Als we aan de laatste maand zitten, zal er nog een restje overblijven door afrondingen. 
+            saldo = 0 # We maken dit 0.
+
+        # Voor elke maand een aparte dictionary, die allemaal in de lijst 'tabel' zitten. [{"m": 1, "r": 30,...}, {"m": 2, "r": 20,...}]
+        tabel.append({"maand": maand, "rentedeel": rentedeel, "kapitaaldeel": kapitaaldeel, "saldo": saldo}) # Dictionaryyy
+    return tabel # Geeft de lijst met de dictionary's in, terug.
+
 # 5a. Bank toevoegen aan dictionary, geeft dictionary terug. Rentes % zijn gedeeld door 100.
 def bank_toevoegen(banken, naam, spaarrente, leenrente):
     banken[naam] = {"spaarrente": spaarrente, "leenrente": leenrente} # Gebruikt parameters die de functie nodig heeft
@@ -300,6 +321,26 @@ while doorgaan:
         print(f"De maandelijkse afbetaling:     € {afbetaling:,.2f}")
         print(f"Totaal terug te betalen bedrag: € {totaal:,.2f}")
         print(f"De totale interestkost:         € {interest:,.2f}")
+
+        # AFLOSSINGSTABEL (enkel als gebruiker wil, want lange lening --> veel regels)
+        if vraag_ja_nee ("\nWil je de aflossingstabel bekijken? (ja/nee): "): # Is een 'if', dus gebeurt als je True terug hebt gekregen
+            tabel = aflossingstabel(bedrag, jaarrente, maanden, afbetaling) # Gebruikt zelfde parameters als net opgevraagd hierboven, afbetaling komt uit de functie lening()
+
+            print(f"\n{'Maand':>6}{'Rentedeel':>14}{'Kapitaaldeel':>16}{'Openstaand saldo':>20}") # Alle kolomkoppen rechts uitgelijnd (^ geeft midden)
+            print("-" * 56) # Lijntje :)
+
+            # Elke maand een regel + de totalen worden opgeteld (voor onderaan)
+            totaal_rente = 0
+            totaal_kapitaal = 0
+            for rij in tabel: # Elke rij is 1 maand, met bijbehorende parameters
+                totaal_rente += rij["rentedeel"] # Rentedeel van die maand
+                totaal_kapitaal += rij["kapitaaldeel"] # Kapitaaldeel van die maand
+                print(f"{rij['maand']:>6}{rij['rentedeel']:>14,.2f}"
+                      f"{rij['kapitaaldeel']:>16,.2f}{rij['saldo']:>20,.2f}") # Komma voor duizendtallen, op 2 cijfers na komma
+
+            print("-" * 56) # Nog een lijntje
+            print(f"{'Totaal':>6}{totaal_rente:>14,.2f}{totaal_kapitaal:>16,.2f}")
+
 
     elif keuze == "5":
         print("\n1. Een bank toevoegen") # 2de keuze: toevoegen / aanpassen
