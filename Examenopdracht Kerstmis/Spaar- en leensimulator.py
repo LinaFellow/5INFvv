@@ -12,8 +12,8 @@ banken = {
 
 # FUNCTIES
 
-# Functie die een bedrag of percentage vraagt en blijft vragen tot het geldig is
 def vraag_getal(vraag):
+    """Functie die een bedrag of percentage vraagt en blijft vragen tot het geldig is"""
     while True:
         # Spaties weg, komma --> punt
         tekst = input(vraag).strip().replace(",", ".") # Vraagt input en steekt die in "tekst"
@@ -81,13 +81,12 @@ def kies_rente(banken, soort):
             naam = namen[nummer] # De naam van de bank komt overeen met de juiste index in de lijst
             spaarrente = banken[naam]["spaarrente"] * 100 # De juiste spaarrente die overeenkomt met de naam van de bank
             leenrente = banken[naam]["leenrente"] * 100 # De juiste leenrente die overeenkomt met de naam van de bank
-            print(f"{nummer + 1}. {naam} (spaarrente {spaarrente:.2f} %, leenrente {leenrente:.2f}%)") # + 1, want index begint anders bij 0. Rente afgerond op 0,1.
+            print(f"{nummer + 1}. {naam} (spaarrente {spaarrente:.2f} %, leenrente {leenrente:.2f} %)") # + 1, want index begint anders bij 0. Rente op 0,01.
         print(f"{eigen_rente}. Eigen rente invullen") # Laatste cijfer
 
         keuze = input(f"Maak een keuze (1 - {eigen_rente}): ").strip()
 
-        # Proberen of er een nummer is ingevuld
-        try:
+        try: # Proberen of er een nummer is ingevuld
             nummer = int(keuze) # Omzetten naar geheel getal indien mogelijk
             
             if 1 <= nummer <= len(namen): # Als input tussen 1 en aantal banken ligt
@@ -166,9 +165,9 @@ def doelberekening(doel, startbedrag, rente, storting):
             return jaar, kapitaal
 
     # Lus is voorbij: Doel wordt na 1000 jaar niet gehaald
-    return None, kapitaal # Gebeurt nooit
+    return None, kapitaal # Doel halen gebeurt nooit
 
-# 3. Eindkapitaal per bank met zijn spaarrente, (returnt dictionary met eindkapitaalper bank, beste bank)
+# 3. Eindkapitaal per bank met zijn spaarrente, (returnt dictionary met eindkapitaalper bank, en lijst met beste bank(en))
 def vergelijk_banken(banken, startbedrag, storting, jaren): # Deze parameters hebben we nodig
     eindkapitalen = {} # Lege dictionary
     hoogste = None 
@@ -180,12 +179,12 @@ def vergelijk_banken(banken, startbedrag, storting, jaren): # Deze parameters he
 
         # Is dit eindkapitaal het eerste bedrag, of is het hoger dan hoogste tot nu toe?
         if hoogste is None or eindkapitalen[naam] > hoogste:
-            hoogste = eindkapitalen[naam] # Als dat zo is, wordt de naam van deze bank, de hoogste.
+            hoogste = eindkapitalen[naam] # Als dat zo is, wordt dit het hoogste bedrag (dat overeenkomt met naam bank).
 
-        beste_banken = [] # Nu nog lege lijst
-        for naam in eindkapitalen: # Voor elke bank
-            if eindkapitalen[naam] == hoogste: # Als die bank het hoogste eindkapitaal heeft
-                beste_banken.append(naam) # Wordt de naam van deze bank toegevoegd.
+    beste_banken = [] # Nu nog lege lijst
+    for naam in eindkapitalen: # Voor elke bank
+        if eindkapitalen[naam] == hoogste: # Als die bank het hoogste eindkapitaal heeft
+            beste_banken.append(naam) # Wordt de naam van deze bank toegevoegd.
  
     return eindkapitalen, beste_banken # Geeft de dictionary en de naam van de beste terug.
 
@@ -367,13 +366,13 @@ while doorgaan:
         else:
             print("Ongeldige keuze. Kies 1 of 2.")
 
-    elif keuze == "6":
+    elif keuze == "6": # Zodat de doorgaan-vraag niet opnieuw wordt gesteld.
         doorgaan = False
         
     else:
         print("Ongeldige keuze. Kies 1, 2, 3, 4, 5 of 6.")
 
-    if keuze != "6": # Is niet gelijk aan (kan ook met if in interval 1 tot 5, zodat menu opieuw komt na foutmelding ipv ja/nee)
+    if keuze in ["1", "2", "3", "4", "5"]: # Menu komt opieuw na foutmelding ipv doorgaan? ja/nee)
         doorgaan = vraag_ja_nee("\nWil je nog iets uitvoeren? (ja/nee): ")
 print("\nTot ziens!")
 

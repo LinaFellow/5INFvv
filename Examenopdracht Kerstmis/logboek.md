@@ -2,9 +2,52 @@
 
 > Recentste entry bovenaan. Elke entry bevat mijn prompt en het antwoord van Claude.
 
+
+# Opmerking: Ik heb de code van AI verbeterd. Als er 2 banken dezelfde spaarrente hadden, werd enkel de eerste bank de beste.
+> Door de optie van rente aanpassen of een bank toevoegen, kan het zijn dat er 2 banken zijn met dezelfde hoogste rente. Dan kreeg je niet beide beste banken, maar de 1ste (ook niet de 2de want dat eindkapitaal is dan niet strikt groter). Nu wordt de naam van de banken die het hoogste eindkapitaal hebben, in een lijst gezet. Bij het printen van optie 3, is er dan ook een extra if (als lengte beste banken = 1) / else bij gekomen, om de beste bank(en) te laten zien. Omdat dit op een andere manier is weergegeven als er meerdere banken zijn met dezelfde spaarrente.
+
+# Kleine aanpassingen
+Nog eens gekeken naar de verplichte bouwstenen
+--> De functies moesten met docstrings ("""x""") 
+    Ik heb dit voor 7 functies aangepast.
+
+--> Bedragen en percentages moeten allemaal met 2 decimalen via f-strings ({:.2f})
+    Dit moest nog op 4 plekken (rentes) veranderen, ipv op 1 decimaal. 
+
+--> In het menu moet ook een keuze "stoppen" bestaan. Ik had tot nu toe enkel dat hij deze optie vroeg nadat je iets had uitgevoerd.
+
+# Opmerking: Fout gevonden!!
+Bij de 2 functies kies_rente(banken) en kies_banken(banken), krijg je geen foutmelding als je een integer typt dat buiten het interval ligt. Dit komt omdat fouten worden opgevangen met ValueError, en dit gebeurt enkel bij een tekst, niet bij negatieve getallen, 0 of getallen hoger dan het aantal banken (opties). Het programma stelde dus enkel de vraag opnieuw. Om dit wel te doen kloppen, heb ik een else toegevoegd.
+            else:
+                print(f"Ongeldige keuze, kies een nummer van 1 tot {eigen_rente}.")
+Ook bij kies_banken:             
+            else:
+                print(f"Ongeldige keuze. Kies een nummer van 1 tot {len(namen)}") 
+
+
+# Mini-opmerking:
+Bij het uitvoeren van de lening berekenen, werd de looptijd in maanden geprint. Ik heb hier achter nog deze looptijd in jaren gezet, voor het geval dat de lening vele jaren duurt en het aantal maanden zeer hoog is. 
+
+print(f"Looptijd: {maanden} maanden ({jaren} jaar)")
+
+Ook heb ik weer op verschillende plaatsen nieuwe regels (\n) toegevoegd, om de terminal overzichtelijker te maken.
+
+# Fout die ik zelf heb opgelost --> Claude schreef:
+"if 0 <= getal < float("inf"):
+                return getal
+        except ValueError:
+            pass
+        print("Geef een geldig bedrag in (bijvoorbeeld 1500 of 1500,50).")"
+
+Die had ik vereenvoudigd, en daardoor kwam er geen foutmelding bij een negatief getal in vraag_getal en vraag_jaren. Ik heb een else onder de return getal bijgevoegd:
+else:
+    print("Het getal mag niet negatief zijn.")
+
+Ook heb ik de rente, al gedeeld bij de input in plaats van bij de formule. Zo wordt de formule korter en makkelijker leesbaar en moet je niet bij elke keer dat je de rente gebruikt opnieuw delen door 100.
+
 ---
  
-## Entry 15 — 27 november 2026
+## Entry 15 — 03 december 2026
  
 ### Prompt
  
@@ -92,7 +135,52 @@ Getest met 12 maanden en 60 maanden (totaal rente € 1.599,68, zoals de lening 
 
 ---
  
-## Entry 13 — 27 november 2026
+## Entry 14 — 03 december 2026
+ 
+### Prompt
+ 
+> * Een aflossingstabel per maand: rentedeel, kapitaaldeel en openstaand saldo.
+> * Rekening houden met inflatie: toon naast het eindkapitaal ook wat dat bedrag in koopkracht van vandaag waard is.
+>
+>
+> Welke van de twee uitbreidingen voegen we het beste toe? Ik denk de aflossingstabel. Schrijf het nog niet uit, maar geef eerst jouw mening. Ik wil ook weten hoe dit in elkaar zou zitten, eenvoudig uitgelegd.
+ 
+### Antwoord
+ 
+Ik ben het met je eens: de aflossingstabel is de beste keuze om nu toe te voegen.
+ 
+**Waarom de aflossingstabel?**
+ 
+- Ze bouwt rechtstreeks verder op de leningoptie die er al is. Je hebt het maandbedrag en de maandrente al, je moet alleen laten zien wat er elke maand mee gebeurt.
+- Ze gebruikt precies wat je al kent: een `for`-lus, een lijst en een nette tabel met f-strings, zoals bij de spaarsimulatie.
+- Ze geeft inzicht. Je ziet dat je in het begin vooral interest betaalt en pas later echt aflost. Dat zegt veel meer dan alleen "totale interestkost".
+- Je kan het resultaat controleren: de rentedelen samen moeten gelijk zijn aan de totale interestkost die de leningoptie al toont.
+ 
+De inflatie-uitbreiding is veel kleiner. Het is eigenlijk één extra berekening: het eindkapitaal delen door `(1 + inflatie)` tot de macht het aantal jaar. Je leert er weinig nieuws mee, maar het is wel nuttig. Die kan je later in een paar regels bij de spaarsimulatie en de bankvergelijking zetten.
+ 
+**Hoe zit de aflossingstabel in elkaar?**
+ 
+Stel dat je 10.000 leent tegen 6% per jaar over 60 maanden. Het maandbedrag is dan een vast bedrag van € 193,33. Dat bedrag bestaat elke maand uit twee delen, en die verschuiven naarmate de lening vordert. Per maand doe je drie dingen:
+ 
+1. **Rentedeel:** het openstaande saldo maal de maandrente. Maand 1: 10.000 × 0,5% = € 50,00.
+2. **Kapitaaldeel:** het maandbedrag min het rentedeel. Maand 1: € 193,33 − € 50,00 = € 143,33. Dat deel betaalt echt je schuld af.
+3. **Nieuw openstaand saldo:** het oude saldo min het kapitaaldeel. Maand 1: 10.000 − 143,33 = € 9.856,67.
+ 
+In maand 2 herhaal je hetzelfde met het nieuwe, lagere saldo. Het rentedeel wordt daardoor elke maand iets kleiner en het kapitaaldeel iets groter, terwijl het maandbedrag gelijk blijft. Na de laatste maand is het saldo ongeveer 0.
+ 
+**Hoe zou dit in jouw code komen?**
+ 
+- Een nieuwe functie `aflossingstabel(bedrag, jaarrente, maanden)` met een `for`-lus over de maanden. Ze gebruikt `lening()` voor het maandbedrag en geeft een lijst terug, met per maand een dictionary (maand, rentedeel, kapitaaldeel, saldo).
+- Het tonen van de tabel gebeurt in het menu, zoals bij de spaarsimulatie.
+- Bij optie 4 (lening) kan je na het resultaat vragen "Wil je de aflossingstabel zien?" met `vraag_ja_nee()`. Zo krijgt die functie nog een nuttige plek. Dat is ook handig omdat een lening van 20 jaar al 240 regels geeft, en niet iedereen die wil zien.
+ 
+Twee dingen om op te letten: door afrondingen kan het laatste saldo `0.00` of `-0.00` tonen, dat lossen we netjes op bij het uitschrijven. En bij 0% rente is het rentedeel altijd 0 en het kapitaaldeel gelijk aan het maandbedrag. Dat werkt vanzelf, omdat `lening()` die situatie al apart afhandelt.
+ 
+Zeg maar of je het zo wil, en of je de vraag "tabel tonen?" bij optie 4 wil of liever een aparte menu-optie.
+
+---
+ 
+## Entry 13 — 03 december 2026
  
 ### Prompt
  
@@ -156,7 +244,7 @@ Getest: met Bank West en Bank X op 2,5% (zoals Bank Zuid) worden alle drie getoo
 
 ---
  
-## Entry 12 — 27 november 2026
+## Entry 12 — 01 december 2026
  
 ### Prompt
  
@@ -191,35 +279,9 @@ Getest: enkel `6` kiezen stopt meteen. Optie 1 uitvoeren, "ja" antwoorden en daa
  
 Een kleine opmerking: bij een ongeldige keuze (bijvoorbeeld `9`) vraagt het programma nu ook "Wil je nog iets uitvoeren?". Dat is niet fout, maar wat vreemd. Wil je dat vermijden, gebruik dan `if keuze in ["1", "2", "3", "4", "5"]:` in plaats van `if keuze != "6":`. Bij een ongeldige keuze komt dan meteen het menu terug.
 
-# Kleine aanpassingen
-Nog eens gekeken naar de verplichte bouwstenen
---> De functies moesten met docstrings ("""x""") 
-    Ik heb dit voor 6 functies aangepast.
-
---> Bedragen en percentages moeten allemaal met 2 decimalen via f-strings ({:.2f})
-    Dit moest nog op 4 plekken (rentes) veranderen, ipv op 1 decimaal. 
-
---> In het menu moet ook een keuze "stoppen" bestaan. Ik had tot nu toe enkel dat hij deze optie vroeg nadat je iets had uitgevoerd.
-
-# Opmerking: Fout gevonden!!
-Bij de 2 functies kies_rente(banken) en kies_banken(banken), krijg je geen foutmelding als je een integer typt dat buiten het interval ligt. Dit komt omdat fouten worden opgevangen met ValueError, en dit gebeurt enkel bij een tekst, niet bij negatieve getallen, 0 of getallen hoger dan het aantal banken (opties). Hij stelde dus enkel de vraag opnieuw. Om dit wel te doen kloppen, heb ik een else toegevoegd.
-            else:
-                print(f"Ongeldige keuze, kies een nummer van 1 tot {eigen_rente}.")
-Ook bij kies_banken:             
-            else:
-                print(f"Ongeldige keuze. Kies een nummer van 1 tot {len(namen)}") 
-
-
-# Mini-opmerking:
-Bij het uitvoeren van de lening berekenen, werd de looptijd in maanden geprint. Ik heb hier achter nog deze looptijd in jaren gezet, voor het geval dat de lening vele jaren duurt en het aantal maanden zeer hoog is. 
-
-print(f"Looptijd: {maanden} maanden ({jaren} jaar)")
-
-Ook heb ik weer op verschillende plaatsen nieuwe regels (\n) toegevoegd, om de terminal overzichtelijker te maken.
-
 ---
  
-## Entry 11 — 27 november 2026
+## Entry 11 — 01 december 2026
  
 ### Prompt
  
@@ -357,7 +419,7 @@ Getest: een bank toevoegen (Bank West, 3% spaar en 7% leen) verschijnt in de ver
 
 ---
  
-## Entry 10 — 27 november 2026
+## Entry 10 — 30 november 2026
  
 ### Prompt
  
@@ -474,7 +536,7 @@ Getest met 10.000 over 5 jaar bij Bank Zuid (6%): € 193,33 per maand, € 11.5
 
 ---
  
-## Entry 9 — 27 november 2026
+## Entry 9 — 30 november 2026
  
 ### Prompt
  
@@ -591,7 +653,7 @@ Ik heb aan verschillende prints een nieuwe regel \n toegevoegd, om de terminal o
 
 ---
  
-## Entry 8 — 27 november 2026
+## Entry 8 — 30 november 2026
  
 ### Prompt
  
@@ -819,18 +881,7 @@ Uitleg:
 - **Bankvergelijking:** nog niet gemaakt, zoals gevraagd.
 - Getest met bank Zuid in de simulatie (jaar 1: € 1.525,00), een eigen rente van 3,5% in de doelberekening (14 jaar) en foute keuzes (leeg, `9`, tekst).
 
-# Fout die ik zelf heb opgelost --> Claude schreef:
-"if 0 <= getal < float("inf"):
-                return getal
-        except ValueError:
-            pass
-        print("Geef een geldig bedrag in (bijvoorbeeld 1500 of 1500,50).")"
 
-Die had ik vereenvoudigd, en daardoor kwam er geen foutmelding bij een negatief getal in vraag_getal en vraag_jaren. Ik heb een else onder de return getal bijgevoegd:
-else:
-    print("Het getal mag niet negatief zijn.")
-
-Ook heb ik de rente, al gedeeld bij de input in plaats van bij de formule. Zo wordt de formule korter en makkelijker leesbaar en moet je niet bij elke keer dat je de rente gebruikt opnieuw delen door 100.
 
     
  
